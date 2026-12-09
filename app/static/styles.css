@@ -118,7 +118,9 @@ main { position: relative; z-index: 1; }
 .ready .mega .w:nth-child(2) > span { transition-delay: .25s; }
 .ready .mega .w:nth-child(3) > span { transition-delay: .35s; }
 .ready .mega .w:nth-child(4) > span { transition-delay: .45s; }
-.ready .mega .w:nth-child(5) > span { transition-delay: .6s; }
+.ready .mega .w:nth-child(5) > span { transition-delay: .55s; }
+.ready .mega .w:nth-child(6) > span { transition-delay: .65s; }
+.ready .mega .w:nth-child(7) > span { transition-delay: .75s; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 
 /* reveal on scroll */

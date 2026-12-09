@@ -211,7 +211,7 @@ function when(iso) {
 // ---- home ---------------------------------------------------------------------------------------
 async function showHome() {
   show("home");
-  document.title = "FindBack · Everything finds its way home";
+  document.title = "FindBack · Lost it on campus? Get it back.";
   const mine = loadReports();
   $("#mine-section").hidden = mine.length === 0;
   $("#mine-list").replaceChildren(

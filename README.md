@@ -1,6 +1,6 @@
 # FindBack: The Lost & Found Detective
 
-> *Everything finds its way home.*
+> *Lost it on campus? Get it back.*
 
 **PromptWars × NIAT Aurora** · Problem statement: *The Lost & Found Detective*
 
