@@ -1,8 +1,11 @@
 "use strict";
-// FindBack front end. All user text is inserted with textContent (no innerHTML) to prevent XSS.
+// Homing front end. User text is only ever inserted with textContent (no innerHTML) to prevent XSS.
+// Inline styles are blocked by our CSP, so dynamic values go through CSS custom properties (CSSOM).
 
 const $ = (sel) => document.querySelector(sel);
-const STORE_KEY = "findback.reports";
+const SVG_NS = "http://www.w3.org/2000/svg";
+const STORE_KEY = "homing.reports";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -16,8 +19,28 @@ function el(tag, props = {}, ...children) {
   }
   return node;
 }
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+const setVar = (node, name, value) => node.style.setProperty(name, value);
 
-// ---- local "my reports" (private access keys) ------------------------------
+// ---- tick rings (logo, loader, hero art) -----------------------------------------
+function buildRing(svg, count, r1, r2) {
+  if (!svg || svg.childElementCount) return;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const line = svgEl("line", {
+      x1: (Math.cos(a) * r1).toFixed(2), y1: (Math.sin(a) * r1).toFixed(2),
+      x2: (Math.cos(a) * r2).toFixed(2), y2: (Math.sin(a) * r2).toFixed(2),
+    });
+    setVar(line, "--i", i);
+    svg.append(line);
+  }
+}
+
+// ---- storage of private report keys --------------------------------------------------
 function loadReports() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch { return []; }
 }
@@ -33,7 +56,7 @@ function tokenFor(id) {
   return memory.get(id) || (loadReports().find((r) => r.id === id) || {}).token;
 }
 
-// ---- API helper -------------------------------------------------------------
+// ---- API helper ------------------------------------------------------------------------
 async function api(path, options = {}) {
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));
@@ -45,17 +68,117 @@ async function api(path, options = {}) {
   }
   return data;
 }
-
 function busy(text) {
   $("#busy-text").textContent = text || "";
   $("#busy").hidden = !text;
 }
 
-// ---- views & routing ----------------------------------------------------------
+// ---- motion helpers ----------------------------------------------------------------------
+let observer;
+function observeReveals(root = document) {
+  const nodes = root.querySelectorAll("[data-reveal]:not(.in)");
+  if (reduceMotion || !("IntersectionObserver" in window)) { nodes.forEach((n) => n.classList.add("in")); return; }
+  observer = observer || new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("in");
+      observer.unobserve(entry.target);
+      const counter = entry.target.querySelector("[data-count]");
+      if (counter) countUp(counter);
+    }
+  }, { threshold: 0.15 });
+  nodes.forEach((n) => observer.observe(n));
+}
+
+function countUp(node, ms = 1200) {
+  const target = Number(node.dataset.count);
+  if (reduceMotion || !Number.isFinite(target)) { node.textContent = String(target); return; }
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / ms);
+    node.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function confetti() {
+  if (reduceMotion) return;
+  const canvas = $("#confetti");
+  const ctx = canvas.getContext("2d");
+  canvas.width = innerWidth; canvas.height = innerHeight;
+  const colors = ["#fff6d6", "#ff5a2c", "#c6ff3d"];
+  const bits = Array.from({ length: 160 }, () => ({
+    x: innerWidth / 2, y: innerHeight * 0.55,
+    vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
+    w: 6 + Math.random() * 7, h: 4 + Math.random() * 5,
+    r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+    c: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  const start = performance.now();
+  (function frame(now) {
+    const t = now - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const b of bits) {
+      b.vy += 0.35; b.vx *= 0.992; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+      ctx.globalAlpha = Math.max(0, 1 - t / 3200);
+      ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
+    }
+    if (t < 3200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  })(start);
+}
+
+// ---- intro: zoom into the question mark -------------------------------------------------
+function ready() {
+  document.documentElement.classList.remove("is-intro");
+  document.documentElement.classList.add("ready");
+  observeReveals();
+}
+
+function runIntro() {
+  const root = document.documentElement;
+  if (!root.classList.contains("is-intro")) { ready(); return; }
+  const ring = $("#intro-ring");
+  buildRing(ring, 48, 34, 48);
+  const ticks = [...ring.querySelectorAll("line")];
+  const pct = $("#intro-pct");
+  let finished = false;
+  const timers = [];
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    timers.forEach(clearTimeout);
+    try { sessionStorage.setItem("homing.intro", "1"); } catch { /* ignore */ }
+    ready();
+  };
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  const start = performance.now();
+  (function load(now) {
+    if (finished || root.classList.contains("intro-q")) return;
+    const t = Math.min(1, (now - start) / 1500);
+    pct.textContent = String(Math.round(t * 100));
+    const on = Math.floor(t * ticks.length);
+    ticks.forEach((tick, i) => tick.classList.toggle("on", i < on));
+    if (t < 1) requestAnimationFrame(load);
+  })(start);
+
+  at(1550, () => root.classList.add("intro-q"));
+  at(2700, () => root.classList.add("intro-zoom"));
+  at(2700 + 900, () => document.body.classList.add("reveal-under"));
+  at(4350, finish);
+  $("#intro-skip").addEventListener("click", finish);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "Enter") finish(); }, { once: true });
+}
+
+// ---- views & routing --------------------------------------------------------------------
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   $("#main").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  observeReveals($(`#view-${view}`));
 }
 
 async function route() {
@@ -70,45 +193,46 @@ async function route() {
   }
 }
 
-// ---- home -------------------------------------------------------------------
+// ---- shared bits ----------------------------------------------------------------------------
 const ICONS = {
   phone: "📱", wallet: "👛", keys: "🔑", bag: "🎒", id_card: "🪪", earphones: "🎧",
   laptop: "💻", bottle: "🧴", umbrella: "☂️", jewellery: "💍", clothing: "🧥",
   book: "📘", watch: "⌚", other: "📦",
 };
-function placeholder(item) {
-  return el("div", { class: "ph", role: "img", "aria-label": item.profile.alt_text },
-    ICONS[item.profile.category] || ICONS.other);
-}
-function photo(item, cls) {
+function photo(item) {
   return item.image_url
-    ? el("img", { src: item.image_url, alt: item.profile.alt_text, class: cls || "ph", loading: "lazy" })
-    : placeholder(item);
+    ? el("img", { src: item.image_url, alt: item.profile.alt_text, class: "ph", loading: "lazy" })
+    : el("div", { class: "ph", role: "img", "aria-label": item.profile.alt_text }, ICONS[item.profile.category] || ICONS.other);
 }
 function when(iso) {
   return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
+// ---- home ---------------------------------------------------------------------------------------
 async function showHome() {
   show("home");
-  document.title = "FindBack · AI Lost & Found";
+  document.title = "Homing · Everything finds its way home";
   const mine = loadReports();
   $("#mine-section").hidden = mine.length === 0;
   $("#mine-list").replaceChildren(
-    ...mine.map((r) => el("li", {}, el("a", { href: `#/item/${r.id}` }, `${r.kind === "lost" ? "Lost" : "Found"}: ${r.title}`)))
+    ...mine.map((r) => el("li", {}, el("a", { href: `#/item/${r.id}` }, `${r.kind === "lost" ? "Lost" : "Found"} · ${r.title}`)))
   );
   const items = await api("/api/items/recent?kind=found");
-  $("#recent-list").replaceChildren(
-    ...(items.length
-      ? items.map((it) => el("li", { class: "tile" },
+  const tiles = items.length
+    ? items.map((it, i) => {
+        const li = el("li", { class: "tile", "data-reveal": "" },
           photo(it),
           el("h3", {}, it.profile.title),
-          el("p", {}, `${it.location_name} · ${when(it.occurred_at)}`)))
-      : [el("li", { class: "empty" }, "Nothing reported yet.")])
-  );
+          el("p", {}, `${it.location_name} · ${when(it.occurred_at)}`));
+        setVar(li, "--d", i % 4);
+        return li;
+      })
+    : [el("li", { class: "empty" }, "Nothing reported yet.")];
+  $("#recent-list").replaceChildren(...tiles);
+  observeReveals($("#view-home"));
 }
 
-// ---- report form --------------------------------------------------------------
+// ---- report form ---------------------------------------------------------------------------------
 let coords = null;
 
 function toLocalInput(date) {
@@ -119,11 +243,12 @@ function toLocalInput(date) {
 function showReport(kind) {
   show("report");
   const lost = kind === "lost";
-  document.title = `Report a ${kind} item · FindBack`;
-  $("#report-title").textContent = lost ? "Report a lost item" : "Report a found item";
+  document.title = `Report a ${kind} item · Homing`;
+  $("#report-kicker").textContent = lost ? "Lost something?" : "Found something?";
+  $("#report-title").textContent = lost ? "Tell us what you lost." : "Thanks for helping.";
   $("#report-lead").textContent = lost
-    ? "Tell us what you lost. We'll check it against everything people have found."
-    : "Thanks for helping! Add a private detail so we can check who the real owner is.";
+    ? "We'll check it against everything people have found, then prove it's really yours."
+    : "Add a private detail so we can check who the real owner is.";
   $("#secret-field").hidden = lost;
   $("#demo-btn").hidden = !lost;
   $("#kind").value = kind;
@@ -166,7 +291,7 @@ async function submitReport(event) {
   if (coords) { data.set("lat", coords.lat); data.set("lng", coords.lng); }
 
   $("#submit-btn").disabled = true;
-  busy("Gemini is describing your item and searching for matches…");
+  busy("Gemini is describing your item and hunting for matches");
   try {
     const result = await api("/api/items", { method: "POST", body: data });
     memory.set(result.item.id, result.token);
@@ -183,11 +308,27 @@ async function submitReport(event) {
   }
 }
 
-// ---- item view & matches ----------------------------------------------------------
+// ---- item view & matches ------------------------------------------------------------------------
+function scoreRing(score) {
+  const wrap = el("div", { class: "score", role: "img", "aria-label": `Match score ${score} percent` });
+  const svg = svgEl("svg", { viewBox: "0 0 80 80", "aria-hidden": "true" });
+  svg.append(svgEl("circle", { class: "track", cx: 40, cy: 40, r: 34 }));
+  const bar = svgEl("circle", { class: "bar2", cx: 40, cy: 40, r: 34 });
+  svg.append(bar);
+  const number = el("span", { class: "score-n", "aria-hidden": "true" }, "0");
+  wrap.append(svg, number);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.strokeDashoffset = String(213.6 * (1 - score / 100));
+    number.dataset.count = String(score);
+    setTimeout(() => countUp(number, 1300), 400);
+  }));
+  return wrap;
+}
+
 async function showItem(id) {
   const token = tokenFor(id);
   if (!token) throw new Error("This report's access key isn't saved in this browser.");
-  busy("Loading matches…");
+  busy("Loading your case file");
   const headers = { "X-Item-Token": token };
   const [data, alerts] = await Promise.all([
     api(`/api/items/${encodeURIComponent(id)}/matches`, { headers }),
@@ -196,48 +337,58 @@ async function showItem(id) {
   busy("");
   show("item");
   const item = data.item;
-  document.title = `${item.profile.title} · FindBack`;
+  document.title = `${item.profile.title} · Homing`;
   $("#item-kind").textContent = item.kind === "lost" ? "You lost" : "You found";
   $("#item-title").textContent = item.profile.title;
   $("#item-desc").textContent = item.description;
-  $("#item-meta").textContent = `${item.location_name} · ${when(item.occurred_at)} · status: ${item.status}`;
+  $("#item-meta").textContent = `${item.location_name} · ${when(item.occurred_at)}`;
+  const stamp = $("#item-stamp");
+  stamp.textContent = item.status === "returned" ? "Returned" : "Open case";
+  stamp.classList.toggle("returned", item.status === "returned");
   const img = $("#item-photo");
   img.hidden = !item.image_url;
   if (item.image_url) { img.src = item.image_url; img.alt = item.profile.alt_text; }
   const p = item.profile;
   $("#item-tags").replaceChildren(
-    ...[p.category.replace("_", " "), p.brand, ...p.colors, ...p.features].filter(Boolean).map((t) => el("li", {}, t))
+    ...[p.category.replace("_", " "), p.brand, ...p.colors, ...p.features].filter(Boolean).map((t, i) => {
+      const li = el("li", {}, t);
+      setVar(li, "--i", i);
+      return li;
+    })
   );
 
   $("#alerts").replaceChildren(
     ...(alerts.length
-      ? alerts.map((a) => el("li", {}, a.message, " ",
+      ? alerts.map((a) => el("li", {}, el("span", {}, a.message),
           a.link ? el("a", { href: a.link, target: "_blank", rel: "noopener noreferrer", class: "btn small wa" }, "Open WhatsApp") : null))
       : [el("li", { class: "empty" }, "No notifications yet. We'll alert you here when something matches.")])
   );
 
   $("#matches").replaceChildren(
     ...(data.matches.length
-      ? data.matches.map((m) => el("li", { class: "card match" },
-          photo(m.item),
-          el("div", {},
-            el("h3", {}, m.item.profile.title),
-            el("p", { class: "help" }, `${m.item.location_name} · ${when(m.item.occurred_at)}`),
-            el("ul", { "aria-label": "Why it matched" }, m.reasons.map((r) => el("li", {}, r)))),
-          el("div", { class: "side" },
-            el("p", { class: "score", "aria-label": `Match score ${m.score} percent` }, `${m.score}%`, el("small", {}, "match")),
-            item.kind === "lost" && item.status === "open"
-              ? el("button", { class: "btn small primary", type: "button", onclick: () => startClaim(item.id, m.item.id) }, "This is mine")
-              : null)))
+      ? data.matches.map((m, i) => {
+          const reasons = el("ul", { class: "reasons", "aria-label": "Why it matched" },
+            m.reasons.map((r, n) => { const li = el("li", {}, r); setVar(li, "--i", n); return li; }));
+          const card = el("li", { class: "match" },
+            photo(m.item),
+            el("div", {}, el("h3", {}, m.item.profile.title),
+              el("p", { class: "help" }, `${m.item.location_name} · ${when(m.item.occurred_at)}`), reasons),
+            el("div", { class: "side" }, scoreRing(m.score),
+              item.kind === "lost" && item.status === "open"
+                ? el("button", { class: "btn small solid", type: "button", onclick: () => startClaim(item.id, m.item.id) }, "This is mine")
+                : null));
+          setVar(card, "--i", i);
+          return card;
+        })
       : [el("li", { class: "empty" }, "No strong matches yet. We'll keep looking and notify you here.")])
   );
 }
 
-// ---- verification ------------------------------------------------------------------
+// ---- verification -----------------------------------------------------------------------------------
 let activeClaim = null;
 
 async function startClaim(lostId, foundId) {
-  busy("The Verifier agent is writing your questions…");
+  busy("The Verifier agent is writing your questions");
   try {
     const claim = await api("/api/claims", {
       method: "POST",
@@ -250,7 +401,7 @@ async function startClaim(lostId, foundId) {
     $("#verify-form").hidden = false;
     $("#verify-error").textContent = "";
     $("#questions").replaceChildren(
-      ...claim.questions.map((q, i) => el("div", { class: "field" },
+      ...claim.questions.map((q, i) => el("div", { class: "question" },
         el("label", { for: `answer-${i}` }, `${i + 1}. ${q}`),
         el("input", { id: `answer-${i}`, name: "answer", required: "", maxlength: "300", autocomplete: "off" })))
     );
@@ -262,11 +413,17 @@ async function startClaim(lostId, foundId) {
   }
 }
 
+function checkmark() {
+  const svg = svgEl("svg", { class: "check", viewBox: "0 0 84 84", "aria-hidden": "true" });
+  svg.append(svgEl("circle", { cx: 42, cy: 42, r: 40 }), svgEl("path", { d: "M24 43l12 12 25-27" }));
+  return svg;
+}
+
 async function submitAnswers(event) {
   event.preventDefault();
   const answers = [...document.querySelectorAll("#questions input")].map((i) => i.value.trim());
   if (answers.some((a) => !a)) { $("#verify-error").textContent = "Please answer every question."; return; }
-  busy("Checking your answers…");
+  busy("Checking your answers");
   try {
     const result = await api(`/api/claims/${encodeURIComponent(activeClaim.id)}/answers`, {
       method: "POST",
@@ -274,18 +431,20 @@ async function submitAnswers(event) {
       body: JSON.stringify({ token: tokenFor(activeClaim.lostId), answers }),
     });
     const box = $("#verify-result");
-    box.className = `card result ${result.verified ? "ok" : "bad"}`;
+    box.className = `result ${result.verified ? "ok" : "bad"}`;
     box.replaceChildren(
-      el("h2", {}, result.verified ? "Ownership verified" : "Not verified"),
+      result.verified ? checkmark() : null,
+      el("h2", {}, result.verified ? "Ownership verified." : "Not verified."),
       el("p", {}, result.message),
       result.whatsapp_link
-        ? el("a", { class: "btn wa", href: result.whatsapp_link, target: "_blank", rel: "noopener noreferrer" }, `Chat with ${result.finder_name} on WhatsApp`)
+        ? el("a", { class: "btn lg wa", href: result.whatsapp_link, target: "_blank", rel: "noopener noreferrer" }, `Chat with ${result.finder_name} on WhatsApp`)
         : result.verified ? el("p", { class: "help" }, "The finder will contact you through the app.") : null,
-      el("p", {}, el("a", { href: `#/item/${activeClaim.lostId}` }, "Back to my report"))
+      el("a", { href: `#/item/${activeClaim.lostId}` }, "Back to my case file")
     );
     $("#verify-form").hidden = true;
     box.hidden = false;
     box.focus();
+    if (result.verified) confetti();
   } catch (err) {
     $("#verify-error").textContent = err.message;
   } finally {
@@ -293,7 +452,7 @@ async function submitAnswers(event) {
   }
 }
 
-// ---- wiring -------------------------------------------------------------------------
+// ---- wiring ---------------------------------------------------------------------------------------------
 function fillDemo() {
   $("#description").value = "I lost my blue Milton steel water bottle. It has a dent near the cap.";
   $("#location_name").value = "Library";
@@ -319,6 +478,9 @@ function useLocation() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  buildRing($("#brand-ring"), 24, 30, 48);
+  buildRing($("#busy-ring"), 36, 30, 48);
+  buildRing($("#art-ticks"), 120, 222, 234);
   $("#report-form").addEventListener("submit", submitReport);
   $("#verify-form").addEventListener("submit", submitAnswers);
   $("#demo-btn").addEventListener("click", fillDemo);
@@ -330,6 +492,20 @@ document.addEventListener("DOMContentLoaded", () => {
     preview.hidden = !file;
     if (file) { preview.src = URL.createObjectURL(file); preview.alt = "Preview of the selected photo"; }
   });
-  window.addEventListener("hashchange", route);
+
+  // ambient motion: cursor glow + scroll progress
+  const glow = $("#glow");
+  addEventListener("pointermove", (e) => {
+    setVar(glow, "--mx", `${e.clientX}px`);
+    setVar(glow, "--my", `${e.clientY}px`);
+  }, { passive: true });
+  const bar = $("#progress");
+  addEventListener("scroll", () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    setVar(bar, "--p", max > 0 ? String(Math.min(1, scrollY / max)) : "0");
+  }, { passive: true });
+
+  addEventListener("hashchange", route);
   route();
+  runIntro();
 });

@@ -3,160 +3,272 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FindBack · AI Lost &amp; Found</title>
-  <meta name="description" content="FindBack matches lost and found items with Gemini AI, verifies the real owner, and connects you on WhatsApp.">
+  <title>Homing · Everything finds its way home</title>
+  <meta name="description" content="Homing is an AI lost &amp; found. Gemini agents match lost and found items by photo, place and time, verify the real owner, and connect you on WhatsApp.">
+  <meta name="theme-color" content="#0e0d0c">
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/boot.js"></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <!-- ===== INTRO: zoom into the question mark ===== -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <svg class="intro-svg" id="intro-svg" width="100%" height="100%" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet" focusable="false">
+      <defs>
+        <mask id="q-mask" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="6000" height="6000">
+          <rect x="-3000" y="-3000" width="6000" height="6000" fill="#fff"/>
+          <g class="q q-cut">
+            <path class="q-stroke" d="M -30 -46 A 31 31 0 1 1 14 -14 C 3 -6 0 0 0 12"/>
+            <circle cx="0" cy="44" r="13"/>
+          </g>
+        </mask>
+      </defs>
+      <g class="q q-cream">
+        <path class="q-stroke" d="M -30 -46 A 31 31 0 1 1 14 -14 C 3 -6 0 0 0 12"/>
+        <circle cx="0" cy="44" r="13"/>
+      </g>
+      <rect class="intro-dark" x="-3000" y="-3000" width="6000" height="6000" mask="url(#q-mask)"/>
+    </svg>
+    <div class="intro-loader">
+      <svg id="intro-ring" class="ring chase" viewBox="-50 -50 100 100" focusable="false"></svg>
+      <p class="intro-pct"><span id="intro-pct">0</span>%</p>
+    </div>
+    <p class="intro-caption">Lost something?</p>
+    <button type="button" class="intro-skip" id="intro-skip" aria-hidden="false">Skip intro</button>
+  </div>
+
+  <!-- ===== BACKDROP PATTERNS ===== -->
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <div class="gridlines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="glow" id="glow" aria-hidden="true"></div>
+
   <a class="skip" href="#main">Skip to content</a>
-  <header class="topbar">
-    <a href="#/" class="brand" aria-label="FindBack home">
-      <span class="logo" aria-hidden="true">◎</span> FindBack
+
+  <header class="bar">
+    <a href="#/" class="brand" aria-label="Homing, home">
+      <svg class="ring brand-ring" id="brand-ring" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"></svg>
+      <span class="wordmark">Homing</span>
     </a>
-    <nav aria-label="Main">
-      <a href="#/report/lost">I lost something</a>
-      <a href="#/report/found">I found something</a>
+    <nav aria-label="Main" class="nav">
+      <a class="btn ghost" href="#/report/lost">I lost it</a>
+      <a class="btn solid" href="#/report/found">I found it</a>
     </nav>
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- HOME -->
+    <!-- ===== HOME ===== -->
     <section id="view-home" class="view" aria-labelledby="home-title">
       <div class="hero">
-        <p class="eyebrow">AI Lost &amp; Found · powered by Google Gemini</p>
-        <h1 id="home-title">Lost it? Found it?<br>Let AI bring it back.</h1>
-        <p class="lead">Snap a photo and tell us where and when. Our agents describe the item, find matches by photo, place and time, check the real owner with questions only they can answer, and connect you on WhatsApp.</p>
-        <div class="cta">
-          <a class="btn primary" href="#/report/lost">I lost something</a>
-          <a class="btn" href="#/report/found">I found something</a>
+        <div class="hero-copy">
+          <p class="kicker" data-reveal>AI lost &amp; found · four agents · Gemini</p>
+          <h1 id="home-title" class="mega" aria-label="Everything finds its way home.">
+            <span class="w" aria-hidden="true"><span>Everything</span></span>
+            <span class="w" aria-hidden="true"><span>finds</span></span>
+            <span class="w" aria-hidden="true"><span>its</span></span>
+            <span class="w" aria-hidden="true"><span>way</span></span>
+            <span class="w hot" aria-hidden="true"><span>home.</span></span>
+          </h1>
+          <p class="lead" data-reveal>Drop a photo and a place. Our agents describe it, hunt for matches by look, distance and time, quiz the claimant with questions only the finder can judge, and open a WhatsApp chat to hand it back.</p>
+          <div class="cta" data-reveal>
+            <a class="btn solid lg" href="#/report/lost">I lost something</a>
+            <a class="btn ghost lg" href="#/report/found">I found something</a>
+          </div>
+        </div>
+
+        <svg class="art" viewBox="-250 -250 500 500" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#c6ff3d" stop-opacity="0"/>
+              <stop offset="1" stop-color="#c6ff3d" stop-opacity=".42"/>
+            </linearGradient>
+          </defs>
+          <g class="art-rings">
+            <circle class="r r1" r="62"/><circle class="r r2" r="112"/>
+            <circle class="r r3" r="162"/><circle class="r r4" r="212"/>
+          </g>
+          <g class="art-ticks" id="art-ticks"></g>
+          <g class="sweep"><path d="M0 0 L212 0 A212 212 0 0 0 183 -106 Z" fill="url(#sweepGrad)"/></g>
+          <g class="orbit o1"><g class="chip-wrap"><g class="chip" transform="translate(162 0)"><rect x="-26" y="-11" width="52" height="22" rx="11"/><text y="4" text-anchor="middle">KEYS</text></g></g></g>
+          <g class="orbit o2"><g class="chip-wrap"><g class="chip" transform="translate(-112 0)"><rect x="-32" y="-11" width="64" height="22" rx="11"/><text y="4" text-anchor="middle">WALLET</text></g></g></g>
+          <g class="orbit o3"><g class="chip-wrap"><g class="chip" transform="translate(0 -212)"><rect x="-34" y="-11" width="68" height="22" rx="11"/><text y="4" text-anchor="middle">EARBUDS</text></g></g></g>
+          <g class="pair">
+            <line class="link" x1="-112" y1="-72" x2="96" y2="82" pathLength="1"/>
+            <g transform="translate(-112 -72)" class="dot lost"><circle class="ping" r="9"/><circle class="ping p2" r="9"/><circle class="core" r="9"/></g>
+            <g transform="translate(96 82)" class="dot found"><circle class="ping" r="9"/><circle class="ping p2" r="9"/><circle class="core" r="9"/></g>
+            <g transform="translate(-8 5)" class="tag"><rect x="-44" y="-15" width="88" height="30" rx="4"/><text y="5" text-anchor="middle">98% MATCH</text></g>
+          </g>
+        </svg>
+
+        <ul class="stats" aria-label="At a glance">
+          <li data-reveal><b data-count="4">4</b><span>AI agents</span></li>
+          <li data-reveal><b data-count="3">3</b><span>owner questions</span></li>
+          <li data-reveal><b data-count="1">1</b><span>WhatsApp hand-back</span></li>
+        </ul>
+        <p class="cue" aria-hidden="true"><span class="cue-line"></span>Scroll to explore</p>
+      </div>
+
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Lost keys</span><i>✦</i><span>Found wallet</span><i>✦</i><span>Lost earbuds</span><i>✦</i><span>Found ID card</span><i>✦</i><span>Lost umbrella</span><i>✦</i><span>Found backpack</span><i>✦</i>
+          <span>Lost keys</span><i>✦</i><span>Found wallet</span><i>✦</i><span>Lost earbuds</span><i>✦</i><span>Found ID card</span><i>✦</i><span>Lost umbrella</span><i>✦</i><span>Found backpack</span><i>✦</i>
         </div>
       </div>
 
-      <section aria-labelledby="how-title" class="how">
-        <h2 id="how-title">How it works</h2>
+      <section aria-labelledby="how-title" class="block">
+        <p class="kicker" data-reveal>The workflow</p>
+        <h2 id="how-title" class="h2" data-reveal>Four agents.<br>One happy ending.</h2>
         <ol class="steps">
-          <li><strong>Describe</strong><span>Gemini reads your photo and words and lists the category, colours, brand and marks.</span></li>
-          <li><strong>Match</strong><span>Scores every report by looks (60%), distance (25%) and time (15%) and explains why.</span></li>
-          <li><strong>Verify</strong><span>Asks the claimant 3 questions built from details only the finder knows.</span></li>
-          <li><strong>Return</strong><span>Notifies both people and opens a WhatsApp chat to arrange the hand-back.</span></li>
+          <li data-reveal>
+            <svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="6" y="12" width="36" height="26" rx="4"/><circle cx="24" cy="25" r="7"/><path d="M17 12l3-5h8l3 5"/></svg>
+            <span class="num">01</span><h3>Describe</h3>
+            <p>Gemini reads your photo and words, then lists the category, colours, brand and marks.</p>
+          </li>
+          <li data-reveal>
+            <svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="21" cy="21" r="13"/><path d="M31 31l11 11"/><path d="M15 21h12M21 15v12"/></svg>
+            <span class="num">02</span><h3>Match</h3>
+            <p>Scores every report: 60% looks, 25% distance, 15% time. Always with reasons you can check.</p>
+          </li>
+          <li data-reveal>
+            <svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 5l15 6v11c0 10-6 17-15 21C15 39 9 32 9 22V11z"/><path d="M17 24l5 5 9-10"/></svg>
+            <span class="num">03</span><h3>Verify</h3>
+            <p>Asks three questions built from details only the finder knows. One attempt per claim.</p>
+          </li>
+          <li data-reveal>
+            <svg class="ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 38l3-9a15 15 0 1 1 6 6z"/><path d="M19 20c1 5 5 9 10 10"/></svg>
+            <span class="num">04</span><h3>Return</h3>
+            <p>Alerts both people and opens a WhatsApp chat, only after the owner is verified.</p>
+          </li>
         </ol>
       </section>
 
-      <section aria-labelledby="mine-title" id="mine-section" hidden>
-        <h2 id="mine-title">My reports</h2>
+      <section aria-labelledby="mine-title" id="mine-section" class="block" hidden>
+        <h2 id="mine-title" class="h3">Your reports</h2>
         <ul id="mine-list" class="mine"></ul>
       </section>
 
-      <section aria-labelledby="recent-title">
-        <h2 id="recent-title">Recently found nearby</h2>
+      <section aria-labelledby="recent-title" class="block">
+        <p class="kicker" data-reveal>Live board</p>
+        <h2 id="recent-title" class="h2" data-reveal>Found nearby, waiting for you.</h2>
         <ul id="recent-list" class="grid" aria-live="polite"></ul>
       </section>
     </section>
 
-    <!-- REPORT FORM -->
-    <section id="view-report" class="view" aria-labelledby="report-title" hidden>
-      <h1 id="report-title">Report a lost item</h1>
+    <!-- ===== REPORT ===== -->
+    <section id="view-report" class="view narrow" aria-labelledby="report-title" hidden>
+      <p class="kicker" id="report-kicker">Report</p>
+      <h1 id="report-title" class="h1">Report a lost item</h1>
       <p class="lead" id="report-lead"></p>
-      <form id="report-form" class="card form" novalidate>
+      <form id="report-form" class="form" novalidate>
         <input type="hidden" name="kind" id="kind">
 
-        <div class="field">
-          <label for="photo">Photo <span class="opt">(optional, helps matching)</span></label>
-          <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
-          <p id="photo-help" class="help">JPG, PNG or WEBP. We shrink it before upload.</p>
-          <img id="photo-preview" class="preview" alt="" hidden>
-        </div>
-
-        <div class="field">
-          <label for="description">What is it? *</label>
-          <textarea id="description" name="description" rows="3" required minlength="10" maxlength="1000" aria-describedby="description-help"></textarea>
-          <p id="description-help" class="help">Colour, brand, size, anything visible. At least 10 characters.</p>
-        </div>
-
-        <div class="field" id="secret-field">
-          <label for="secret_details">Private detail only the owner would know</label>
-          <textarea id="secret_details" name="secret_details" rows="2" maxlength="500" aria-describedby="secret-help"></textarea>
-          <p id="secret-help" class="help">Never shown publicly. Used to verify the real owner (e.g. "sticker on the back", "what's inside").</p>
-        </div>
-
-        <div class="row">
+        <fieldset class="panel">
+          <legend><span class="num">01</span> The item</legend>
           <div class="field">
-            <label for="location_name">Where? *</label>
-            <input id="location_name" name="location_name" required minlength="2" maxlength="120" placeholder="e.g. Library, 2nd floor">
-            <button type="button" class="link" id="use-location">Use my current location</button>
-            <p class="help" id="location-status" aria-live="polite"></p>
+            <label for="photo">Photo <span class="opt">(optional, helps matching)</span></label>
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+            <p id="photo-help" class="help">JPG, PNG or WEBP. We shrink it before upload.</p>
+            <img id="photo-preview" class="preview" alt="" hidden>
           </div>
           <div class="field">
-            <label for="occurred_at">When? *</label>
-            <input type="datetime-local" id="occurred_at" name="occurred_at" required>
+            <label for="description">What is it? *</label>
+            <textarea id="description" name="description" rows="3" required minlength="10" maxlength="1000" aria-describedby="description-help"></textarea>
+            <p id="description-help" class="help">Colour, brand, size, anything visible. At least 10 characters.</p>
           </div>
-        </div>
+          <div class="field" id="secret-field">
+            <label for="secret_details">Private detail only the owner would know</label>
+            <textarea id="secret_details" name="secret_details" rows="2" maxlength="500" aria-describedby="secret-help"></textarea>
+            <p id="secret-help" class="help">Never shown publicly. Used to verify the real owner (e.g. "sticker on the back", "what's inside").</p>
+          </div>
+        </fieldset>
 
-        <div class="row">
-          <div class="field">
-            <label for="contact_name">Your name *</label>
-            <input id="contact_name" name="contact_name" required maxlength="60" autocomplete="name">
+        <fieldset class="panel">
+          <legend><span class="num">02</span> Where &amp; when</legend>
+          <div class="row">
+            <div class="field">
+              <label for="location_name">Where? *</label>
+              <input id="location_name" name="location_name" required minlength="2" maxlength="120" placeholder="e.g. Library, 2nd floor">
+              <button type="button" class="link" id="use-location">Use my current location</button>
+              <p class="help" id="location-status" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="occurred_at">When? *</label>
+              <input type="datetime-local" id="occurred_at" name="occurred_at" required>
+            </div>
           </div>
-          <div class="field">
-            <label for="contact_phone">WhatsApp number <span class="opt">(optional)</span></label>
-            <input id="contact_phone" name="contact_phone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="9876543210" aria-describedby="phone-help">
-            <p id="phone-help" class="help">Shared only after the owner is verified.</p>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend><span class="num">03</span> You</legend>
+          <div class="row">
+            <div class="field">
+              <label for="contact_name">Your name *</label>
+              <input id="contact_name" name="contact_name" required maxlength="60" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="contact_phone">WhatsApp number <span class="opt">(optional)</span></label>
+              <input id="contact_phone" name="contact_phone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="9876543210" aria-describedby="phone-help">
+              <p id="phone-help" class="help">Shared only after the owner is verified.</p>
+            </div>
           </div>
-        </div>
+        </fieldset>
 
         <p id="form-error" class="error" role="alert"></p>
         <div class="actions">
-          <button class="btn primary" type="submit" id="submit-btn">Find matches</button>
-          <button class="btn ghost" type="button" id="demo-btn">Fill a demo report</button>
+          <button class="btn solid lg" type="submit" id="submit-btn">Find matches</button>
+          <button class="btn ghost lg" type="button" id="demo-btn">Fill a demo report</button>
         </div>
       </form>
     </section>
 
-    <!-- ITEM / MATCHES -->
+    <!-- ===== ITEM / MATCHES ===== -->
     <section id="view-item" class="view" aria-labelledby="item-title" hidden>
-      <p class="eyebrow" id="item-kind"></p>
-      <h1 id="item-title">Your report</h1>
-      <div class="card item-card">
+      <p class="kicker" id="item-kind"></p>
+      <h1 id="item-title" class="h1">Your report</h1>
+      <div class="casefile">
         <img id="item-photo" class="thumb" alt="" hidden>
-        <div>
-          <p id="item-desc"></p>
+        <div class="case-body">
+          <p id="item-desc" class="case-desc"></p>
           <ul id="item-tags" class="tags" aria-label="What Gemini detected"></ul>
           <p class="help" id="item-meta"></p>
         </div>
+        <span class="stamp" id="item-stamp">OPEN</span>
       </div>
       <p class="notice" id="save-note">Your private access key is saved in this browser so you can come back to this report.</p>
 
-      <section aria-labelledby="alerts-title">
-        <h2 id="alerts-title">Notifications</h2>
+      <section aria-labelledby="alerts-title" class="block tight">
+        <h2 id="alerts-title" class="h3">Notifications</h2>
         <ul id="alerts" class="alerts"></ul>
       </section>
 
-      <section aria-labelledby="matches-title">
-        <h2 id="matches-title">Possible matches</h2>
+      <section aria-labelledby="matches-title" class="block tight">
+        <h2 id="matches-title" class="h3">Possible matches</h2>
         <ul id="matches" class="matches" aria-live="polite"></ul>
       </section>
     </section>
 
-    <!-- VERIFY -->
-    <section id="view-verify" class="view" aria-labelledby="verify-title" hidden>
-      <h1 id="verify-title">Prove it's yours</h1>
-      <p class="lead">The Verifier agent wrote these questions from details only the finder knows. Answer in your own words.</p>
-      <form id="verify-form" class="card form">
+    <!-- ===== VERIFY ===== -->
+    <section id="view-verify" class="view narrow" aria-labelledby="verify-title" hidden>
+      <p class="kicker">Agent 3 · Verifier</p>
+      <h1 id="verify-title" class="h1">Prove it's yours.</h1>
+      <p class="lead">These questions were written from details only the finder knows. Answer in your own words.</p>
+      <form id="verify-form" class="form">
         <div id="questions"></div>
         <p id="verify-error" class="error" role="alert"></p>
-        <button class="btn primary" type="submit">Check my answers</button>
+        <button class="btn solid lg" type="submit">Check my answers</button>
       </form>
-      <div id="verify-result" class="card result" role="status" hidden></div>
+      <div id="verify-result" class="result" role="status" hidden></div>
     </section>
-
-    <div id="busy" class="busy" role="status" aria-live="polite" hidden>
-      <span class="spinner" aria-hidden="true"></span><span id="busy-text">Working…</span>
-    </div>
   </main>
 
   <footer class="footer">
+    <p class="footer-word" aria-hidden="true">Homing</p>
     <p>Built for PromptWars × NIAT Aurora · Gemini 2.5 Flash · Gemini Embeddings</p>
   </footer>
+
+  <div id="busy" class="busy" role="status" aria-live="polite" hidden>
+    <svg id="busy-ring" class="ring chase" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"></svg>
+    <p id="busy-text">Working…</p>
+  </div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 </body>
 </html>

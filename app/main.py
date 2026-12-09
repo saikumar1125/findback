@@ -1,4 +1,4 @@
-"""FindBack: AI-powered Lost & Found. FastAPI entry point."""
+"""Homing: AI-powered Lost & Found. FastAPI entry point."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def sniff_image(body: bytes) -> str | None:
 def create_app(settings: Settings | None = None, ai: AIProvider | None = None) -> FastAPI:
     settings = settings or get_settings()
 
-    app = FastAPI(title="FindBack", version="1.0.0")
+    app = FastAPI(title="Homing", version="1.0.0")
     hits: dict[str, deque[float]] = defaultdict(deque)
     init_lock = threading.Lock()
 

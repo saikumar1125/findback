@@ -107,9 +107,12 @@ class Repository:
             ).fetchall()
         return [Item.model_validate_json(r[0]) for r in rows]
 
-    def count_items(self) -> int:
+    def count_open(self, kind: ItemKind) -> int:
         with self._tx() as cur:
-            return cur.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+            return cur.execute(
+                "SELECT COUNT(*) FROM items WHERE kind = ? AND status = ?",
+                (kind.value, ItemStatus.OPEN.value),
+            ).fetchone()[0]
 
     # ---- images ------------------------------------------------------------
     def save_image(self, item_id: str, mime: str, body: bytes) -> None:

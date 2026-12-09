@@ -57,8 +57,8 @@ _FOUND = [
 
 
 def seed_demo(repo: Repository, ai: AIProvider) -> int:
-    """Insert demo found-items once. Returns how many were added."""
-    if repo.count_items() > 0:
+    """Insert the demo found-items when none are open. Returns how many were added."""
+    if repo.count_open(ItemKind.FOUND) > 0:
         return 0
     now = datetime.now(timezone.utc)
     texts = [f"{p.search_text()}. {d}" for d, *_rest, p in _FOUND]

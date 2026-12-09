@@ -47,7 +47,8 @@ def time_score(lost: Item, found: Item) -> tuple[float, str | None]:
         if hours < 1:
             label = "Found within an hour of being lost"
         else:
-            label = f"Found {round(hours)} hours after it was lost"
+            n = round(hours)
+            label = f"Found {n} hour{'' if n == 1 else 's'} after it was lost"
         return 1.0, label
     days = hours / 24
     return clamp(1 - (hours - 48) / (14 * 24 - 48)), f"Found {days:.0f} days after it was lost"

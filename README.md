@@ -1,4 +1,6 @@
-# FindBack: The Lost & Found Detective
+# Homing: The Lost & Found Detective
+
+> *Everything finds its way home.*
 
 **PromptWars × NIAT Aurora** · Problem statement: *The Lost & Found Detective*
 
@@ -7,7 +9,7 @@
 > matches, verify ownership through relevant questions, notify users, and facilitate item recovery
 > through an agentic workflow.
 
-FindBack does exactly this with **four AI agents** powered by **Google Gemini**.
+Homing does exactly this with **four AI agents** powered by **Google Gemini**.
 
 ## How it maps to the problem statement
 
