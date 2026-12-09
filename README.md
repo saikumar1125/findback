@@ -15,7 +15,7 @@ FindBack does exactly this with **four AI agents** powered by **Google Gemini**.
 
 | Requirement | Where it lives |
 |---|---|
-| Match using **images** | Describer agent sends the photo to Gemini 2.5 Flash vision → category, colours, brand, features |
+| Match using **images** | Describer agent sends the photo to Gemini 3.5 Flash vision → category, colours, brand, features |
 | Match using **descriptions** | Gemini Embeddings (`gemini-embedding-001`) + cosine similarity |
 | Match using **timestamps** | `time_score` in `app/agents/matcher.py` |
 | Match using **locations** | Haversine distance from browser geolocation, or place-name similarity |
@@ -50,7 +50,7 @@ Report (photo + text + place + time)
 
 | Service | Use |
 |---|---|
-| **Gemini 2.5 Flash** (Google AI, `google-genai` SDK) | Image understanding, structured JSON output, question writing, answer judging |
+| **Gemini 3.5 Flash** (Google AI, `google-genai` SDK) | Image understanding, structured JSON output, question writing, answer judging |
 | **Gemini Embeddings** (`gemini-embedding-001`, 256 dims) | Semantic similarity between reports |
 | **Google AI Studio** | API key management |
 

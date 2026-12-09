@@ -42,7 +42,7 @@ def get_settings() -> Settings:
     default_db = os.path.join(tempfile.gettempdir(), "findback.db")
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
         embed_model=os.getenv("EMBED_MODEL", "gemini-embedding-001"),
         embed_dims=int(os.getenv("EMBED_DIMS", "256")),
         sqlite_path=os.getenv("SQLITE_PATH", default_db),
