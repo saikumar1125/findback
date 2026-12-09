@@ -20,6 +20,9 @@ from app.agents.notifier import notify, whatsapp_link
 from app.models import (
     Claim,
     ClaimStatus,
+    History,
+    HistoryEvent,
+    HistoryStats,
     Item,
     ItemCreate,
     ItemKind,
@@ -152,8 +155,10 @@ class Workflow:
             notify(self.repo, found.id, "Someone tried to claim this item but failed verification.")
             return {"verified": False, "message": "The answers did not match. The finder has been told."}
 
+        returned_at = datetime.now(timezone.utc)
         for item in (lost, found):
             item.status = ItemStatus.RETURNED
+            item.returned_at = returned_at
             self.repo.save_item(item)
         title = found.profile.title.lower()
         to_finder = whatsapp_link(
@@ -179,3 +184,20 @@ class Workflow:
             "finder_name": found.contact_name,
             "whatsapp_link": to_finder,
         }
+
+
+def build_history(repo: Repository, limit: int = 40) -> History:
+    """Public lost & found log: every report and every hand-back, newest first."""
+    events: list[HistoryEvent] = []
+    for item in repo.all_items():
+        base = {
+            "item_id": item.id,
+            "title": item.profile.title,
+            "category": item.profile.category,
+            "location_name": item.location_name,
+        }
+        events.append(HistoryEvent(type=item.kind.value, at=item.created_at, **base))
+        if item.kind == ItemKind.FOUND and item.returned_at:
+            events.append(HistoryEvent(type="returned", at=item.returned_at, **base))
+    events.sort(key=lambda e: e.at, reverse=True)
+    return History(stats=HistoryStats(**repo.stats()), events=events[:limit])

@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.agents.workflow import hash_token
-from app.models import Item, ItemKind, ItemProfile
+from app.models import Item, ItemKind, ItemProfile, ItemStatus
 from app.services.ai import AIProvider
 from app.services.repository import Repository
 
@@ -56,10 +56,28 @@ _FOUND = [
 ]
 
 
+# Already handed back: (description, place, found hours ago, returned hours ago, profile)
+_RETURNED = [
+    ("Black HP laptop charger left on a desk", "Computer lab 1", 52, 49,
+     ItemProfile(category="other", title="HP laptop charger", colors=["black"], brand="hp",
+                 features=["65w", "round pin"], alt_text="A black laptop charger")),
+    ("Brown spectacles in a hard blue case", "Library, 1st floor", 75, 70,
+     ItemProfile(category="other", title="Spectacles in blue case", colors=["brown", "blue"],
+                 features=["hard case"], alt_text="Brown spectacles in a blue case")),
+    ("Red hoodie with a college fest print", "Auditorium", 98, 90,
+     ItemProfile(category="clothing", title="Red fest hoodie", colors=["red"],
+                 features=["hoodie", "printed"], alt_text="A red hoodie")),
+    ("Calculator, Casio fx-991ES, with initials on the back", "Exam hall 2", 120, 117,
+     ItemProfile(category="other", title="Casio calculator", colors=["grey"], brand="casio",
+                 features=["scientific"], alt_text="A grey scientific calculator")),
+]
+
+
 def seed_demo(repo: Repository, ai: AIProvider) -> int:
     """Insert the demo found-items when none are open. Returns how many were added."""
     if repo.count_open(ItemKind.FOUND) > 0:
         return 0
+    first_run = repo.stats()["found"] == 0
     now = datetime.now(timezone.utc)
     texts = [f"{p.search_text()}. {d}" for d, *_rest, p in _FOUND]
     embeddings = ai.embed(texts)  # one batched call
@@ -82,4 +100,23 @@ def seed_demo(repo: Repository, ai: AIProvider) -> int:
                 created_at=now - timedelta(hours=hours),
             )
         )
+    for desc, place, found_h, returned_h, profile in _RETURNED if first_run else []:
+        # Each past return has the owner's lost report and the finder's found report.
+        for kind, reported_h, who in ((ItemKind.LOST, found_h + 2, "Student"),
+                                      (ItemKind.FOUND, found_h, "Campus Help Desk")):
+            repo.save_item(
+                Item(
+                    id=uuid.uuid4().hex[:12],
+                    kind=kind,
+                    description=desc,
+                    location_name=place,
+                    occurred_at=now - timedelta(hours=found_h + 3),
+                    contact_name=who,
+                    profile=profile,
+                    status=ItemStatus.RETURNED,
+                    token_hash=hash_token(secrets.token_urlsafe(24)),
+                    created_at=now - timedelta(hours=reported_h),
+                    returned_at=now - timedelta(hours=returned_h),
+                )
+            )
     return len(_FOUND)

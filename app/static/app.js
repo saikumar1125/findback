@@ -186,6 +186,7 @@ async function route() {
   try {
     if (page === "report") return showReport(arg === "found" ? "found" : "lost");
     if (page === "item" && arg) return await showItem(arg);
+    if (page === "history") return await showHistory();
     return await showHome();
   } catch (err) {
     busy("");
@@ -230,6 +231,53 @@ async function showHome() {
     : [el("li", { class: "empty" }, "Nothing reported yet.")];
   $("#recent-list").replaceChildren(...tiles);
   observeReveals($("#view-home"));
+}
+
+// ---- history -------------------------------------------------------------------------------------
+const HIST_LABEL = { lost: "Reported lost", found: "Handed in", returned: "Back with owner" };
+let historyEvents = [];
+
+function ago(iso) {
+  const mins = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} ${hrs === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hrs / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+function renderHistory(filter) {
+  document.querySelectorAll(".hist-filter .chipbtn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === filter)));
+  const rows = historyEvents.filter((e) => filter === "all" || e.type === filter);
+  $("#history-list").replaceChildren(
+    ...(rows.length
+      ? rows.map((e, i) => {
+          const li = el("li", { class: `ev ev-${e.type}`, "data-reveal": "" },
+            el("span", { class: "ev-dot", "aria-hidden": "true" }),
+            el("div", { class: "ev-body" },
+              el("p", { class: "ev-tag" }, HIST_LABEL[e.type] || e.type),
+              el("h3", {}, `${ICONS[e.category] || ICONS.other} ${e.title}`),
+              el("p", { class: "ev-meta" }, `${e.location_name} · `, el("time", { datetime: e.at, title: when(e.at) }, ago(e.at)))));
+          setVar(li, "--d", i % 6);
+          return li;
+        })
+      : [el("li", { class: "empty" }, "Nothing here yet.")])
+  );
+  observeReveals($("#view-history"));
+}
+
+async function showHistory() {
+  show("history");
+  document.title = "History · FindBack";
+  const data = await api("/api/history");
+  historyEvents = data.events;
+  for (const key of ["lost", "found", "returned"]) {
+    const node = $(`#h-${key}`);
+    node.dataset.count = data.stats[key];
+    node.textContent = "0";
+    node.closest("li").classList.remove("in");
+  }
+  renderHistory("all");
 }
 
 // ---- report form ---------------------------------------------------------------------------------
@@ -443,7 +491,7 @@ async function submitAnswers(event) {
     );
     $("#verify-form").hidden = true;
     box.hidden = false;
-    box.focus();
+    box.focus({ preventScroll: true });
     if (result.verified) confetti();
   } catch (err) {
     $("#verify-error").textContent = err.message;
@@ -505,6 +553,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setVar(bar, "--p", max > 0 ? String(Math.min(1, scrollY / max)) : "0");
   }, { passive: true });
 
+  document.querySelectorAll(".hist-filter .chipbtn").forEach((b) => b.addEventListener("click", () => renderHistory(b.dataset.filter)));
   addEventListener("hashchange", route);
   route();
   runIntro();

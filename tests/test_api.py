@@ -88,6 +88,15 @@ def test_full_flow_match_verify_and_notify(client):
     })
     assert again.status_code == 409
 
+    # The hand-back shows up in the public history, with no private fields.
+    history = client.get("/api/history").json()
+    assert history["stats"] == {"lost": 1, "found": 1, "returned": 1}
+    types = [e["type"] for e in history["events"]]
+    assert types[0] == "returned" and sorted(types) == ["found", "lost", "returned"]
+    flat = str(history)
+    for secret in ("NIAT sticker", "9123456780", "9876543210", "Owner"):
+        assert secret not in flat
+
 
 def test_wrong_answers_are_rejected_once(client):
     report(client)
@@ -125,3 +134,22 @@ def test_fallback_judge_needs_two_thirds():
     qas = [QA(question="q", expected_answer=a) for a in ("red sticker", "blue", "library")]
     assert FallbackAI().judge(qas, ["red sticker", "blue", "canteen"]).passed
     assert not FallbackAI().judge(qas, ["green", "blue", "canteen"]).passed
+
+
+def test_history_starts_empty(client):
+    assert client.get("/api/history").json() == {
+        "stats": {"lost": 0, "found": 0, "returned": 0}, "events": [],
+    }
+
+
+def test_seed_adds_past_returns_once(settings):
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.services.ai import FallbackAI
+
+    seeded = TestClient(create_app(replace(settings, seed_demo=True), ai=FallbackAI()))
+    stats = seeded.get("/api/history").json()["stats"]
+    assert stats["returned"] >= 3 and stats["found"] > stats["returned"]

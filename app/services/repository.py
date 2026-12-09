@@ -114,6 +114,25 @@ class Repository:
                 (kind.value, ItemStatus.OPEN.value),
             ).fetchone()[0]
 
+    def all_items(self, limit: int = 300) -> list[Item]:
+        """Newest reports first, any kind or status (used for the public history log)."""
+        with self._tx() as cur:
+            rows = cur.execute(
+                "SELECT data FROM items ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [Item.model_validate_json(r[0]) for r in rows]
+
+    def stats(self) -> dict[str, int]:
+        """Totals for the history page: reports per kind and items handed back."""
+        with self._tx() as cur:
+            rows = cur.execute("SELECT kind, status, COUNT(*) FROM items GROUP BY kind, status").fetchall()
+        out = {"lost": 0, "found": 0, "returned": 0}
+        for kind, status, n in rows:
+            out[kind] += n
+            if kind == ItemKind.FOUND.value and status == ItemStatus.RETURNED.value:
+                out["returned"] += n
+        return out
+
     # ---- images ------------------------------------------------------------
     def save_image(self, item_id: str, mime: str, body: bytes) -> None:
         with self._tx() as cur:

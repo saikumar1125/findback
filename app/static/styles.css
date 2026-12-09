@@ -1,4 +1,4 @@
-/* Homing: dark ink, cream type, orange = lost, lime = found. */
+/* FindBack: black ink, white type, monochrome. */
 :root {
   --ink: #000000;
   --panel: rgba(255, 255, 255, .035);
@@ -330,3 +330,25 @@ html.is-intro .intro { display: block; }
   .js [data-reveal], .js .mega .w > span { opacity: 1; transform: none; }
   .js .gridlines i { transform: none; }
 }
+
+/* ---- history ---- */
+.navlink { align-self: center; color: var(--dim); text-decoration: none; font: 600 .85rem/1 var(--body); padding: 10px 8px; transition: color .25s; }
+.navlink:hover, .navlink:focus-visible { color: var(--cream); }
+.hist-stats { margin: 40px 0 0; }
+.hist-filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 40px 0 24px; }
+.chipbtn { font: 600 .8rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; cursor: pointer; transition: color .25s, border-color .25s, background .25s; }
+.chipbtn:hover { color: var(--cream); border-color: #fff; }
+.chipbtn[aria-pressed="true"] { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 28px; position: relative; display: grid; gap: 12px; }
+.timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+.ev { position: relative; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); padding: 16px 18px; transition: border-color .3s, transform .35s var(--ease); }
+.ev:hover { border-color: #fff; transform: translateX(4px); }
+.ev-dot { position: absolute; left: -27px; top: 22px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); border: 2px solid var(--dim); }
+.ev-lost .ev-dot { background: var(--cream); border-color: var(--cream); }
+.ev-found .ev-dot { border-color: var(--cream); }
+.ev-returned .ev-dot { background: var(--cream); border-color: var(--cream); box-shadow: 0 0 0 5px rgba(255,255,255,.14); }
+.ev-body h3 { margin: 4px 0; font: 600 1.15rem/1.15 var(--display); letter-spacing: -.02em; }
+.ev-tag { margin: 0; font: 500 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.ev-returned .ev-tag { color: var(--cream); }
+.ev-meta { margin: 0; color: var(--dim); font-size: .88rem; }
+@media (max-width: 560px) { .navlink { display: none; } }

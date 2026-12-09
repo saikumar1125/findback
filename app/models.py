@@ -98,6 +98,7 @@ class Item(ItemCreate):
     status: ItemStatus = ItemStatus.OPEN
     token_hash: str
     created_at: datetime
+    returned_at: datetime | None = None
 
 
 class PublicItem(BaseModel):
@@ -188,3 +189,25 @@ class Verdict(BaseModel):
     def passed(self) -> bool:
         needed = max(1, (len(self.correct) * 2 + 2) // 3)  # at least two thirds
         return sum(self.correct) >= needed and self.confidence >= 0.6
+
+
+class HistoryEvent(BaseModel):
+    """One public line of the campus lost & found log (no names, phones or secrets)."""
+
+    type: str  # "lost" | "found" | "returned"
+    item_id: str
+    title: str
+    category: str
+    location_name: str
+    at: datetime
+
+
+class HistoryStats(BaseModel):
+    lost: int
+    found: int
+    returned: int
+
+
+class History(BaseModel):
+    stats: HistoryStats
+    events: list[HistoryEvent]

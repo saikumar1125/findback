@@ -15,9 +15,9 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
-from app.agents.workflow import Workflow, WorkflowError
+from app.agents.workflow import Workflow, WorkflowError, build_history
 from app.config import Settings, get_settings
-from app.models import ClaimAnswers, ClaimStart, ItemCreate, ItemKind, PublicItem
+from app.models import ClaimAnswers, ClaimStart, History, ItemCreate, ItemKind, PublicItem
 from app.seed import seed_demo
 from app.services.ai import AIProvider, FallbackAI, GeminiAI
 from app.services.repository import Repository
@@ -108,6 +108,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None) -
     @app.get("/api/items/recent", response_model=list[PublicItem])
     def recent(request: Request, kind: ItemKind = ItemKind.FOUND) -> list[PublicItem]:
         return [PublicItem.from_item(i) for i in wf(request).repo.recent(kind)]
+
+    @app.get("/api/history", response_model=History)
+    def history(request: Request) -> History:
+        return build_history(wf(request).repo)
 
     @app.post("/api/items", status_code=201)
     async def report_item(

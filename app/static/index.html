@@ -50,6 +50,7 @@
       <span class="wordmark">FindBack</span>
     </a>
     <nav aria-label="Main" class="nav">
+      <a class="navlink" href="#/history">History</a>
       <a class="btn ghost" href="#/report/lost">I lost it</a>
       <a class="btn solid" href="#/report/found">I found it</a>
     </nav>
@@ -220,6 +221,25 @@
           <button class="btn ghost lg" type="button" id="demo-btn">Fill a demo report</button>
         </div>
       </form>
+    </section>
+
+    <!-- ===== HISTORY ===== -->
+    <section id="view-history" class="view narrow" aria-labelledby="history-title" hidden>
+      <p class="kicker">Lost &amp; found history</p>
+      <h1 id="history-title" class="h1">Every loss, every return.</h1>
+      <p class="lead">A public log of what was lost, found and handed back on campus. Names, phone numbers and secret details are never shown.</p>
+      <ul class="stats hist-stats" aria-label="Totals">
+        <li data-reveal><b id="h-lost" data-count="0">0</b><span>reported lost</span></li>
+        <li data-reveal><b id="h-found" data-count="0">0</b><span>handed in</span></li>
+        <li data-reveal><b id="h-returned" data-count="0">0</b><span>back with owners</span></li>
+      </ul>
+      <div class="hist-filter" role="group" aria-label="Filter history">
+        <button type="button" class="chipbtn" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chipbtn" data-filter="lost" aria-pressed="false">Lost</button>
+        <button type="button" class="chipbtn" data-filter="found" aria-pressed="false">Found</button>
+        <button type="button" class="chipbtn" data-filter="returned" aria-pressed="false">Returned</button>
+      </div>
+      <ol id="history-list" class="timeline" aria-live="polite"></ol>
     </section>
 
     <!-- ===== ITEM / MATCHES ===== -->
