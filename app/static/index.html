@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FindBack · AI Lost &amp; Found</title>
+  <meta name="description" content="FindBack matches lost and found items with Gemini AI, verifies the real owner, and connects you on WhatsApp.">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a href="#/" class="brand" aria-label="FindBack home">
+      <span class="logo" aria-hidden="true">◎</span> FindBack
+    </a>
+    <nav aria-label="Main">
+      <a href="#/report/lost">I lost something</a>
+      <a href="#/report/found">I found something</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- HOME -->
+    <section id="view-home" class="view" aria-labelledby="home-title">
+      <div class="hero">
+        <p class="eyebrow">AI Lost &amp; Found · powered by Google Gemini</p>
+        <h1 id="home-title">Lost it? Found it?<br>Let AI bring it back.</h1>
+        <p class="lead">Snap a photo and tell us where and when. Our agents describe the item, find matches by photo, place and time, check the real owner with questions only they can answer, and connect you on WhatsApp.</p>
+        <div class="cta">
+          <a class="btn primary" href="#/report/lost">I lost something</a>
+          <a class="btn" href="#/report/found">I found something</a>
+        </div>
+      </div>
+
+      <section aria-labelledby="how-title" class="how">
+        <h2 id="how-title">How it works</h2>
+        <ol class="steps">
+          <li><strong>Describe</strong><span>Gemini reads your photo and words and lists the category, colours, brand and marks.</span></li>
+          <li><strong>Match</strong><span>Scores every report by looks (60%), distance (25%) and time (15%) and explains why.</span></li>
+          <li><strong>Verify</strong><span>Asks the claimant 3 questions built from details only the finder knows.</span></li>
+          <li><strong>Return</strong><span>Notifies both people and opens a WhatsApp chat to arrange the hand-back.</span></li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="mine-title" id="mine-section" hidden>
+        <h2 id="mine-title">My reports</h2>
+        <ul id="mine-list" class="mine"></ul>
+      </section>
+
+      <section aria-labelledby="recent-title">
+        <h2 id="recent-title">Recently found nearby</h2>
+        <ul id="recent-list" class="grid" aria-live="polite"></ul>
+      </section>
+    </section>
+
+    <!-- REPORT FORM -->
+    <section id="view-report" class="view" aria-labelledby="report-title" hidden>
+      <h1 id="report-title">Report a lost item</h1>
+      <p class="lead" id="report-lead"></p>
+      <form id="report-form" class="card form" novalidate>
+        <input type="hidden" name="kind" id="kind">
+
+        <div class="field">
+          <label for="photo">Photo <span class="opt">(optional, helps matching)</span></label>
+          <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+          <p id="photo-help" class="help">JPG, PNG or WEBP. We shrink it before upload.</p>
+          <img id="photo-preview" class="preview" alt="" hidden>
+        </div>
+
+        <div class="field">
+          <label for="description">What is it? *</label>
+          <textarea id="description" name="description" rows="3" required minlength="10" maxlength="1000" aria-describedby="description-help"></textarea>
+          <p id="description-help" class="help">Colour, brand, size, anything visible. At least 10 characters.</p>
+        </div>
+
+        <div class="field" id="secret-field">
+          <label for="secret_details">Private detail only the owner would know</label>
+          <textarea id="secret_details" name="secret_details" rows="2" maxlength="500" aria-describedby="secret-help"></textarea>
+          <p id="secret-help" class="help">Never shown publicly. Used to verify the real owner (e.g. "sticker on the back", "what's inside").</p>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="location_name">Where? *</label>
+            <input id="location_name" name="location_name" required minlength="2" maxlength="120" placeholder="e.g. Library, 2nd floor">
+            <button type="button" class="link" id="use-location">Use my current location</button>
+            <p class="help" id="location-status" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="occurred_at">When? *</label>
+            <input type="datetime-local" id="occurred_at" name="occurred_at" required>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="contact_name">Your name *</label>
+            <input id="contact_name" name="contact_name" required maxlength="60" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="contact_phone">WhatsApp number <span class="opt">(optional)</span></label>
+            <input id="contact_phone" name="contact_phone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="9876543210" aria-describedby="phone-help">
+            <p id="phone-help" class="help">Shared only after the owner is verified.</p>
+          </div>
+        </div>
+
+        <p id="form-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="submit-btn">Find matches</button>
+          <button class="btn ghost" type="button" id="demo-btn">Fill a demo report</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ITEM / MATCHES -->
+    <section id="view-item" class="view" aria-labelledby="item-title" hidden>
+      <p class="eyebrow" id="item-kind"></p>
+      <h1 id="item-title">Your report</h1>
+      <div class="card item-card">
+        <img id="item-photo" class="thumb" alt="" hidden>
+        <div>
+          <p id="item-desc"></p>
+          <ul id="item-tags" class="tags" aria-label="What Gemini detected"></ul>
+          <p class="help" id="item-meta"></p>
+        </div>
+      </div>
+      <p class="notice" id="save-note">Your private access key is saved in this browser so you can come back to this report.</p>
+
+      <section aria-labelledby="alerts-title">
+        <h2 id="alerts-title">Notifications</h2>
+        <ul id="alerts" class="alerts"></ul>
+      </section>
+
+      <section aria-labelledby="matches-title">
+        <h2 id="matches-title">Possible matches</h2>
+        <ul id="matches" class="matches" aria-live="polite"></ul>
+      </section>
+    </section>
+
+    <!-- VERIFY -->
+    <section id="view-verify" class="view" aria-labelledby="verify-title" hidden>
+      <h1 id="verify-title">Prove it's yours</h1>
+      <p class="lead">The Verifier agent wrote these questions from details only the finder knows. Answer in your own words.</p>
+      <form id="verify-form" class="card form">
+        <div id="questions"></div>
+        <p id="verify-error" class="error" role="alert"></p>
+        <button class="btn primary" type="submit">Check my answers</button>
+      </form>
+      <div id="verify-result" class="card result" role="status" hidden></div>
+    </section>
+
+    <div id="busy" class="busy" role="status" aria-live="polite" hidden>
+      <span class="spinner" aria-hidden="true"></span><span id="busy-text">Working…</span>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Built for PromptWars × NIAT Aurora · Gemini 2.5 Flash · Gemini Embeddings</p>
+  </footer>
+</body>
+</html>

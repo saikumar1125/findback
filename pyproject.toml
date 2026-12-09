@@ -1,0 +1,16 @@
+[project]
+name = "findback"
+version = "1.0.0"
+description = "AI-powered Lost & Found with an agentic Gemini workflow"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
