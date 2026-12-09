@@ -5,7 +5,7 @@
   root.classList.add("js");
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var seen = false;
-  try { seen = sessionStorage.getItem("homing.intro") === "1"; } catch (e) { /* storage blocked */ }
+  try { seen = sessionStorage.getItem("findback.intro") === "1"; } catch (e) { /* storage blocked */ }
   var deepLink = /^#\/(item|report)/.test(location.hash);
   if (!reduce && !seen && !deepLink) root.classList.add("is-intro");
 })();

@@ -1,10 +1,10 @@
 "use strict";
-// Homing front end. User text is only ever inserted with textContent (no innerHTML) to prevent XSS.
+// FindBack front end. User text is only ever inserted with textContent (no innerHTML) to prevent XSS.
 // Inline styles are blocked by our CSP, so dynamic values go through CSS custom properties (CSSOM).
 
 const $ = (sel) => document.querySelector(sel);
 const SVG_NS = "http://www.w3.org/2000/svg";
-const STORE_KEY = "homing.reports";
+const STORE_KEY = "findback.reports";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function el(tag, props = {}, ...children) {
@@ -107,7 +107,7 @@ function confetti() {
   const canvas = $("#confetti");
   const ctx = canvas.getContext("2d");
   canvas.width = innerWidth; canvas.height = innerHeight;
-  const colors = ["#fff6d6", "#ff5a2c", "#c6ff3d"];
+  const colors = ["#ffffff", "#bdbdbd", "#6b6b6b"];
   const bits = Array.from({ length: 160 }, () => ({
     x: innerWidth / 2, y: innerHeight * 0.55,
     vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
@@ -150,7 +150,7 @@ function runIntro() {
     if (finished) return;
     finished = true;
     timers.forEach(clearTimeout);
-    try { sessionStorage.setItem("homing.intro", "1"); } catch { /* ignore */ }
+    try { sessionStorage.setItem("findback.intro", "1"); } catch { /* ignore */ }
     ready();
   };
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
@@ -211,7 +211,7 @@ function when(iso) {
 // ---- home ---------------------------------------------------------------------------------------
 async function showHome() {
   show("home");
-  document.title = "Homing · Everything finds its way home";
+  document.title = "FindBack · Everything finds its way home";
   const mine = loadReports();
   $("#mine-section").hidden = mine.length === 0;
   $("#mine-list").replaceChildren(
@@ -243,7 +243,7 @@ function toLocalInput(date) {
 function showReport(kind) {
   show("report");
   const lost = kind === "lost";
-  document.title = `Report a ${kind} item · Homing`;
+  document.title = `Report a ${kind} item · FindBack`;
   $("#report-kicker").textContent = lost ? "Lost something?" : "Found something?";
   $("#report-title").textContent = lost ? "Tell us what you lost." : "Thanks for helping.";
   $("#report-lead").textContent = lost
@@ -337,7 +337,7 @@ async function showItem(id) {
   busy("");
   show("item");
   const item = data.item;
-  document.title = `${item.profile.title} · Homing`;
+  document.title = `${item.profile.title} · FindBack`;
   $("#item-kind").textContent = item.kind === "lost" ? "You lost" : "You found";
   $("#item-title").textContent = item.profile.title;
   $("#item-desc").textContent = item.description;
