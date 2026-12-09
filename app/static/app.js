@@ -492,6 +492,7 @@ async function submitAnswers(event) {
     $("#verify-form").hidden = true;
     box.hidden = false;
     box.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     if (result.verified) confetti();
   } catch (err) {
     $("#verify-error").textContent = err.message;
